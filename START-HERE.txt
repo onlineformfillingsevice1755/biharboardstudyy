@@ -1,0 +1,12 @@
+Bihar Board Study - GitHub se live karne ke steps (kal ke liye)
+
+1. github.com par free account banao, New repository banao, naam: biharboardstudy
+2. Is zip ko kholo, andar ki SAARI files (index.html, netlify folder, netlify.toml,
+   package.json sab) GitHub repository mein upload karo. Zip file upload mat karna.
+3. Netlify mein apni site kholo -> Site configuration -> Build & deploy ->
+   Link repository -> ye GitHub repository jod do.
+4. Deploy hone do. Environment variables dobara dalne ki zaroorat nahi -
+   jo 6 settings tumne Netlify mein dali hain, woh wahi rahengi.
+5. Site wapas chalu (enable) karke mujhe link bhej do, main OTP + login test karunga.
+
+Secret keys chat mein kabhi mat bhejna.
