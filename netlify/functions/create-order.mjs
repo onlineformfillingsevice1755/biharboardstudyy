@@ -1,5 +1,4 @@
 // See README for setup details.
-// See README for setup details.
 import { json, readBody, getSession, getUser, store, PACKS } from "../lib/store.mjs";
 
 export default async (req) => {
@@ -18,7 +17,7 @@ export default async (req) => {
   const pack = PACKS[packId];
   if (!pack || pack.amount < 100) return json({ error: "Invalid pack" }, 400);
 
-  const user = await getUser(s.mobile);
+  const user = await getUser(s.email);
   if (user && (user.packs || []).includes(packId)) {
     return json({ error: "This pack is already unlocked in your account." }, 409);
   }
@@ -32,7 +31,7 @@ export default async (req) => {
         amount: pack.amount,
         currency: "INR",
         receipt: `bbs_${packId}_${Date.now()}`,
-        notes: { packId, packTitle: pack.title, mobile: s.mobile },
+        notes: { packId, packTitle: pack.title, email: s.email },
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -44,7 +43,7 @@ export default async (req) => {
     }
     await store().setJSON(`order:${data.id}`, {
       orderId: data.id,
-      mobile: s.mobile,
+      email: s.email,
       packId,
       amount: pack.amount,
       status: "pending",

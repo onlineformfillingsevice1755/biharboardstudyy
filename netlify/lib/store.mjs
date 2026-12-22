@@ -27,7 +27,8 @@ export async function readBody(req) {
   }
 }
 
-export const validMobile = (m) => /^[6-9]\d{9}$/.test(String(m || ""));
+export const normalizeEmail = (e) => String(e || "").trim().toLowerCase();
+export const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(e));
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -48,10 +49,10 @@ export function verifyPassword(password, stored) {
 export const sha256 = (t) =>
   crypto.createHash("sha256").update(String(t)).digest("hex");
 
-export async function createSession(mobile, role = "student") {
+export async function createSession(email, role = "student") {
   const token = crypto.randomBytes(32).toString("hex");
   await store().setJSON(`session:${sha256(token)}`, {
-    mobile,
+    email,
     role,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
   });
@@ -67,10 +68,10 @@ export async function getSession(req) {
   return s;
 }
 
-export async function getUser(mobile) {
-  return store().get(`user:${mobile}`, { type: "json" });
+export async function getUser(email) {
+  return store().get(`user:${normalizeEmail(email)}`, { type: "json" });
 }
 
 export async function saveUser(user) {
-  await store().setJSON(`user:${user.mobile}`, user);
+  await store().setJSON(`user:${normalizeEmail(user.email)}`, user);
 }

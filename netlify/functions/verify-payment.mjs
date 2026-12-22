@@ -1,5 +1,4 @@
 // See README for setup details.
-// See README for setup details.
 import crypto from "node:crypto";
 import { json, readBody, getSession, getUser, saveUser, store } from "../lib/store.mjs";
 
@@ -28,7 +27,7 @@ export default async (req) => {
 
   const st = store();
   const order = await st.get(`order:${razorpay_order_id}`, { type: "json" });
-  if (!order || order.mobile !== s.mobile) {
+  if (!order || order.email !== s.email) {
     return json({ verified: false, error: "Order not found." }, 404);
   }
 
@@ -37,7 +36,7 @@ export default async (req) => {
   order.paidAt = new Date().toISOString();
   await st.setJSON(`order:${razorpay_order_id}`, order);
 
-  const user = await getUser(s.mobile);
+  const user = await getUser(s.email);
   if (user) {
     user.packs = [...new Set([...(user.packs || []), order.packId])];
     await saveUser(user);

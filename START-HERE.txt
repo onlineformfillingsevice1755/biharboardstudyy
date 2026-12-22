@@ -1,12 +1,23 @@
-Bihar Board Study - GitHub se live karne ke steps (kal ke liye)
+Bihar Board Study - Email OTP wala poora package
+==================================================
 
-1. github.com par free account banao, New repository banao, naam: biharboardstudy
-2. Is zip ko kholo, andar ki SAARI files (index.html, netlify folder, netlify.toml,
-   package.json sab) GitHub repository mein upload karo. Zip file upload mat karna.
-3. Netlify mein apni site kholo -> Site configuration -> Build & deploy ->
-   Link repository -> ye GitHub repository jod do.
-4. Deploy hone do. Environment variables dobara dalne ki zaroorat nahi -
-   jo 6 settings tumne Netlify mein dali hain, woh wahi rahengi.
-5. Site wapas chalu (enable) karke mujhe link bhej do, main OTP + login test karunga.
+10 filein ek-ek karke edit mat karo. Ye poora package ek saath upload karo.
 
-Secret keys chat mein kabhi mat bhejna.
+1) Is zip ko kholo (extract karo).
+2) GitHub repository kholo -> Add file -> Upload files.
+3) Extract ki hui SAARI filein aur netlify folder ek saath select karke upload karo.
+   Zip file khud upload mat karna, uske andar ki filein upload karni hain.
+4) Neeche Commit changes dabao. Website Netlify par apne aap update ho jayegi.
+
+Uske baad:
+5) resend.com par free account banao -> API Keys -> Create API Key (naam: BiharBoard) -> key copy karo. Chat mein mat bhejna.
+6) Netlify -> Environment variables mein ye 3 nayi setting dalo:
+   RESEND_API_KEY = copy ki hui key
+   OTP_FROM_EMAIL = Bihar Board Study <onboarding@resend.dev>
+   OWNER_EMAIL = tumhara apna email
+   (OWNER_PASSWORD pehle wali setting jaisi hai waisi rehne do, Razorpay wali bhi.)
+7) Trigger deploy dabao.
+8) Website par apne usi email se account bana kar test karo jis se Resend account banaya hai.
+
+Dhyan do: bina apna domain jode Resend free mein OTP sirf tumhare apne email par
+bhejta hai. Students ke email par OTP tab jayega jab domain jud jayega.

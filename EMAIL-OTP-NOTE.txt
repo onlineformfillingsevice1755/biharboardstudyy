@@ -1,0 +1,64 @@
+Bihar Board Study — Number ki jagah Email OTP
+=============================================
+
+Ab student ka account email se banega. Account banate time OTP student ke
+email par jayega, phir email + password se login hoga. Owner login bhi
+email + password se hoga. Number wala system poora hata diya hai.
+
+1) GITHUB PAR YE FILEIN BADLO
+----------------------------
+Repository mein ye filein nayi wali se badal do (Edit -> purana text mitao
+-> nayi file ka text paste karo -> Commit changes):
+
+- index.html
+- netlify/lib/store.mjs
+- netlify/functions/request-otp.mjs   (ye wapas add karni hai, email OTP wali)
+- netlify/functions/register.mjs
+- netlify/functions/login.mjs
+- netlify/functions/me.mjs
+- netlify/functions/admin.mjs
+- netlify/functions/create-order.mjs
+- netlify/functions/verify-payment.mjs
+- netlify/functions/logout.mjs
+
+Saari filein badalne ke baad website Netlify par apne aap update ho jayegi.
+
+2) RESEND PAR FREE ACCOUNT BANAO (email OTP bhejne ke liye)
+----------------------------------------------------------
+- resend.com par jao, free account banao (apne email se sign up karo).
+- Login ke baad left side mein "API Keys" par click karo.
+- "Create API Key" dabao, naam "BiharBoard" rakho, key copy kar lo.
+  Key ek hi baar dikhti hai, kahin safe likh lo. Chat mein mat bhejna.
+- Free plan mein roz 100 email aur mahine ke 3,000 email free hain.
+
+ZAROORI BAAT: Bina apna domain jode, Resend free mein OTP sirf usi email
+par bhejta hai jis email se tumne Resend account banaya hai. Students ke
+email par OTP bhejne ke liye Resend mein apna domain jodna hoga
+(Domains -> Add Domain), jo domain kharidne ke baad hoga. Tab tak test
+apne email se hoga. Domain aate hi OTP sab students ko jayega, website
+mein kuch badalna nahi padega, sirf OTP_FROM_EMAIL setting badalni hai.
+
+3) NETLIFY MEIN NAYI SETTINGS DALO
+---------------------------------
+Netlify -> site -> Site configuration -> Environment variables mein ye
+nayi settings add karo (purani Razorpay wali settings waisi hi rahengi):
+
+RESEND_API_KEY=Resend se mili API key
+OTP_FROM_EMAIL=Bihar Board Study <onboarding@resend.dev>
+OWNER_EMAIL=tumhara apna email (isi se owner login hoga)
+OWNER_PASSWORD=tumhara owner password (agar pehle se hai toh wahi rakho)
+
+Purani MSG91_AUTH_KEY, MSG91_TEMPLATE_ID aur OWNER_MOBILE settings ab
+kaam ki nahi hain, chaaho toh hata do, padi rahein toh bhi dikkat nahi.
+
+Settings daalne ke baad ek baar "Trigger deploy" dabao.
+
+4) TEST KARO
+------------
+- Website kholo, Create Account mein naam, apna email (wahi jo Resend
+  account mein hai), password dalo, "Send OTP" dabao.
+- Email par OTP aayega (spam folder bhi dekh lena), OTP daalkar
+  Create Account dabao.
+- Phir logout karke email + password se login karke dekho.
+- Owner login: OWNER_EMAIL wala email + OWNER_PASSWORD se login karne
+  par hi Owner Admin dikhega, students ko nahi dikhega.

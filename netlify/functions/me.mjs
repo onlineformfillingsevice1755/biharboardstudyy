@@ -5,11 +5,11 @@ export default async (req) => {
   const s = await getSession(req);
   if (!s) return json({ error: "You are not logged in." }, 401);
   if (s.role === "owner") {
-    return json({ user: { name: "Owner", mobile: s.mobile, packs: [], owner: true } });
+    return json({ user: { name: "Owner", email: s.email, packs: [], owner: true } });
   }
-  const user = await getUser(s.mobile);
+  const user = await getUser(s.email);
   if (!user) return json({ error: "Account not found." }, 404);
-  return json({ user: { name: user.name, mobile: user.mobile, packs: user.packs || [] } });
+  return json({ user: { name: user.name, email: user.email, packs: user.packs || [] } });
 };
 
 export const config = { path: "/api/me" };

@@ -1,6 +1,4 @@
 // See README for setup details.
-// See README for setup details.
-// See README for setup details.
 import {
   json, readBody, getSession, getUser, saveUser, store, PACKS,
 } from "../lib/store.mjs";
@@ -13,7 +11,7 @@ export default async (req) => {
   if (req.method === "POST") {
     const body = await readBody(req);
     if (body?.action === "grant") {
-      const user = await getUser(String(body.mobile || ""));
+      const user = await getUser(String(body.email || ""));
       if (!user) return json({ error: "Student not found." }, 404);
       if (!PACKS[body.packId]) return json({ error: "Invalid pack" }, 400);
       user.packs = [...new Set([...(user.packs || []), body.packId])];
@@ -35,7 +33,7 @@ export default async (req) => {
   const students = [];
   for (const k of userKeys) {
     const u = await st.get(k, { type: "json" });
-    if (u) students.push({ name: u.name, mobile: u.mobile, packs: u.packs || [] });
+    if (u) students.push({ name: u.name, email: u.email, packs: u.packs || [] });
   }
 
   const revenuePaise = orders
@@ -45,7 +43,7 @@ export default async (req) => {
   return json({
     setup: {
       razorpay: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-      msg91: Boolean(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID),
+      emailOtp: Boolean(process.env.RESEND_API_KEY),
     },
     revenue: revenuePaise / 100,
     orders,
