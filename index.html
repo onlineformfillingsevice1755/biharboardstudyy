@@ -51,8 +51,6 @@ header{position:sticky;top:0;z-index:20;background:rgba(10,31,68,.97);color:#fff
 .sheet h3{margin-bottom:6px}.sheet p{color:var(--muted);font-size:14px;margin-bottom:16px}
 .sheet input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:12px;font-family:inherit;font-size:16px}
 .sheet .btn{width:100%}
-.sheet #otpBtn{width:auto;flex:none;background:#e8f0fe;color:#1d4ed8;border:1.5px solid #1d4ed8}
-.sheet #authOtp{min-width:0}
 .switch{text-align:center;margin-top:14px;font-size:14px}.switch a{color:var(--blue);font-weight:700;cursor:pointer}
 .msg{font-size:14px;margin-bottom:12px;display:none;padding:10px 12px;border-radius:10px}
 .msg.err{background:#fdecec;color:#a11}.msg.ok{background:#e7f7ee;color:#116b38}
@@ -175,14 +173,10 @@ details summary:hover{color:var(--sky)}
 <div class="modal" id="authModal">
   <div class="sheet">
     <h3 id="authTitle">Create Account</h3>
-    <p id="authSub">Create your account with your name, email and a password. We will send an OTP to your email.</p>
+    <p id="authSub">Create your account with your name, email and a password.</p>
     <div class="msg" id="authMsg"></div>
     <input id="authName" placeholder="Your name" autocomplete="name">
     <input id="authEmail" type="email" placeholder="Email address" autocomplete="email">
-    <div id="otpRow" style="display:flex;gap:8px">
-      <input id="authOtp" placeholder="6-digit OTP from email" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="flex:1">
-      <button class="btn btn-ghost" id="otpBtn" type="button" onclick="sendOtp()">Send OTP</button>
-    </div>
     <input id="authPass" type="password" placeholder="Set a password (at least 6 characters)" autocomplete="current-password">
     <button class="btn btn-blue" id="authBtn" onclick="submitAuth()">Create Account</button>
     <div class="switch" id="authSwitch">Already have an account? <a onclick="toggleAuth()">Log in</a></div>
@@ -237,7 +231,7 @@ document.getElementById('packGrid').innerHTML = PACKS.map(p=>`
 showClass(10);
 setTimeout(()=>watchReveals(),50);
 
-/* ---- Account: name + email OTP + password registration, email login ---- */
+/* ---- Account: name + email + password registration, email login ---- */
 let authMode = "register"; // register | login
 let me = null;
 const token = () => localStorage.getItem("bbs_token") || "";
@@ -251,10 +245,9 @@ function toggleAuth(){
   authMode = authMode === "register" ? "login" : "register";
   document.getElementById('authTitle').textContent = authMode === "register" ? "Create Account" : "Log In";
   document.getElementById('authSub').textContent = authMode === "register"
-    ? "Create your account with your name, email and a password. We will send an OTP to your email."
+    ? "Create your account with your name, email and a password."
     : "Enter your email and password.";
   document.getElementById('authName').style.display = authMode === "register" ? "block" : "none";
-  document.getElementById('otpRow').style.display = authMode === "register" ? "flex" : "none";
   document.getElementById('authPass').style.display = "block";
   document.getElementById('authPass').placeholder = authMode === "login" ? "Password" : "Set a password (at least 6 characters)";
   document.getElementById('authBtn').textContent = authMode === "register" ? "Create Account" : "Log In";
@@ -270,22 +263,9 @@ async function api(path, body){
   return data;
 }
 
-async function sendOtp(){
-  const email = document.getElementById('authEmail').value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return authMsg("Enter a valid email address.");
-  const btn = document.getElementById('otpBtn');
-  btn.disabled = true;
-  try {
-    const d = await api("/api/request-otp", { email });
-    authMsg(d.message || "OTP sent to your email.", true);
-  } catch (e) { authMsg(e.message); }
-  setTimeout(() => { btn.disabled = false; }, 30000);
-}
-
 async function submitAuth(){
   const name = document.getElementById('authName').value.trim();
   const email = document.getElementById('authEmail').value.trim().toLowerCase();
-  const otp = document.getElementById('authOtp').value.trim();
   const pass = document.getElementById('authPass').value;
   const btn = document.getElementById('authBtn');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return authMsg("Enter a valid email address.");
@@ -300,8 +280,7 @@ async function submitAuth(){
     } else {
       if (!name) { btn.disabled = false; return authMsg("Enter your name."); }
       if (pass.length < 6) { btn.disabled = false; return authMsg("Your password must be at least 6 characters."); }
-      if (!/^\d{6}$/.test(otp)) { btn.disabled = false; return authMsg("Enter the 6-digit OTP sent to your email. Tap Send OTP first."); }
-      const d = await api("/api/register", { name, email, password: pass, otp });
+      const d = await api("/api/register", { name, email, password: pass });
       localStorage.setItem("bbs_token", d.token);
       me = d.user;
       authMsg("Account created! Welcome, " + name, true);
@@ -354,7 +333,7 @@ async function renderAdmin(){
     if (!res.ok) throw new Error(d.error || "Admin could not be loaded.");
     const paid = d.orders.filter(o => o.status === 'paid').length;
     box.innerHTML = `<h3>Owner Admin</h3>
-      <p>Razorpay setup: <b>${d.setup.razorpay ? "ON" : "OFF"}</b> • Email OTP setup: <b>${d.setup.emailOtp ? "ON" : "OFF"}</b></p>
+      <p>Razorpay setup: <b>${d.setup.razorpay ? "ON" : "OFF"}</b></p>
       <p>Total students: <b>${d.students.length}</b> • Paid orders: <b>${paid}</b> • Total revenue: <b>₹${d.revenue}</b></p>
       <h4 style="margin:14px 0 6px">Recent Orders</h4>
       <ul>${d.orders.slice(0, 20).map(o => `<li>${o.email} — ${(PACKS.find(p => p.id === o.packId) || {}).title || o.packId} — ₹${o.amount / 100} — <b>${o.status === 'paid' ? 'Paid' : 'Pending'}</b></li>`).join('') || "<li>No orders yet.</li>"}</ul>
