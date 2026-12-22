@@ -173,16 +173,13 @@ details summary:hover{color:var(--sky)}
 <div class="modal" id="authModal">
   <div class="sheet">
     <h3 id="authTitle">Create Account</h3>
-    <p id="authSub">Create your account with your name, email and a password. We will send an OTP to your email.</p>
+    <p id="authSub">You will receive an OTP on your mobile number. Enter the OTP, set your password, then log in with your number and password.</p>
     <div class="msg" id="authMsg"></div>
     <input id="authName" placeholder="Your name" autocomplete="name">
-    <input id="authEmail" type="email" placeholder="Email address" autocomplete="email">
-    <div id="otpRow" style="display:flex;gap:8px">
-      <input id="authOtp" placeholder="6-digit OTP from email" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="flex:1">
-      <button class="btn btn-ghost" id="otpBtn" type="button" onclick="sendOtp()">Send OTP</button>
-    </div>
-    <input id="authPass" type="password" placeholder="Set a password (at least 6 characters)" autocomplete="current-password">
-    <button class="btn btn-blue" id="authBtn" onclick="submitAuth()">Create Account</button>
+    <input id="authMobile" placeholder="Mobile number (10 digit)" inputmode="numeric" maxlength="10" autocomplete="username">
+    <input id="authOtp" placeholder="Enter OTP" inputmode="numeric" maxlength="6" style="display:none">
+    <input id="authPass" type="password" placeholder="Set a password (at least 6 characters)" autocomplete="current-password" style="display:none">
+    <button class="btn btn-blue" id="authBtn" onclick="submitAuth()">Send OTP</button>
     <div class="switch" id="authSwitch">Already have an account? <a onclick="toggleAuth()">Log in</a></div>
     <div class="switch"><a onclick="closeAuth()">Close</a></div>
   </div>
@@ -235,8 +232,9 @@ document.getElementById('packGrid').innerHTML = PACKS.map(p=>`
 showClass(10);
 setTimeout(()=>watchReveals(),50);
 
-/* ---- Account: name + email OTP + password registration, email login ---- */
+/* ---- Account: OTP registration, number + password login (server account) ---- */
 let authMode = "register"; // register | login
+let otpSent = false;
 let me = null;
 const token = () => localStorage.getItem("bbs_token") || "";
 const authHeaders = () => ({ "Content-Type": "application/json", Authorization: "Bearer " + token() });
@@ -247,15 +245,16 @@ function authMsg(t, ok){ const m=document.getElementById('authMsg'); m.textConte
 
 function toggleAuth(){
   authMode = authMode === "register" ? "login" : "register";
+  otpSent = false;
   document.getElementById('authTitle').textContent = authMode === "register" ? "Create Account" : "Log In";
   document.getElementById('authSub').textContent = authMode === "register"
-    ? "Create your account with your name, email and a password. We will send an OTP to your email."
-    : "Enter your email and password.";
+    ? "You will receive an OTP on your mobile number. Enter the OTP, set your password, then log in with your number and password."
+    : "Enter your mobile number and password.";
   document.getElementById('authName').style.display = authMode === "register" ? "block" : "none";
-  document.getElementById('otpRow').style.display = authMode === "register" ? "flex" : "none";
-  document.getElementById('authPass').style.display = "block";
+  document.getElementById('authOtp').style.display = "none";
+  document.getElementById('authPass').style.display = authMode === "login" ? "block" : "none";
   document.getElementById('authPass').placeholder = authMode === "login" ? "Password" : "Set a password (at least 6 characters)";
-  document.getElementById('authBtn').textContent = authMode === "register" ? "Create Account" : "Log In";
+  document.getElementById('authBtn').textContent = authMode === "register" ? "Send OTP" : "Log In";
   document.getElementById('authSwitch').innerHTML = authMode === "register"
     ? 'Already have an account? <a onclick="toggleAuth()">Log in</a>'
     : 'No account yet? <a onclick="toggleAuth()">Create an account</a>';
@@ -268,38 +267,32 @@ async function api(path, body){
   return data;
 }
 
-async function sendOtp(){
-  const email = document.getElementById('authEmail').value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return authMsg("Enter a valid email address.");
-  const btn = document.getElementById('otpBtn');
-  btn.disabled = true;
-  try {
-    const d = await api("/api/request-otp", { email });
-    authMsg(d.message || "OTP sent to your email.", true);
-  } catch (e) { authMsg(e.message); }
-  setTimeout(() => { btn.disabled = false; }, 30000);
-}
-
 async function submitAuth(){
   const name = document.getElementById('authName').value.trim();
-  const email = document.getElementById('authEmail').value.trim().toLowerCase();
+  const mobile = document.getElementById('authMobile').value.trim();
   const otp = document.getElementById('authOtp').value.trim();
   const pass = document.getElementById('authPass').value;
   const btn = document.getElementById('authBtn');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return authMsg("Enter a valid email address.");
+  if (!/^[6-9]\d{9}$/.test(mobile)) return authMsg("Enter a valid 10-digit mobile number.");
   btn.disabled = true;
   try {
     if (authMode === "login") {
-      const d = await api("/api/login", { email, password: pass });
+      const d = await api("/api/login", { mobile, password: pass });
       localStorage.setItem("bbs_token", d.token);
       me = d.user;
       authMsg("Logged in successfully!", true);
       setTimeout(() => { closeAuth(); renderAuth(); }, 600);
-    } else {
+    } else if (!otpSent) {
       if (!name) { btn.disabled = false; return authMsg("Enter your name."); }
+      await api("/api/request-otp", { mobile });
+      otpSent = true;
+      document.getElementById('authOtp').style.display = "block";
+      document.getElementById('authPass').style.display = "block";
+      btn.textContent = "OTP Daalkar Create Account";
+      authMsg("OTP sent. Enter the OTP and set your password.", true);
+    } else {
       if (pass.length < 6) { btn.disabled = false; return authMsg("Your password must be at least 6 characters."); }
-      if (!/^\d{6}$/.test(otp)) { btn.disabled = false; return authMsg("Enter the 6-digit OTP sent to your email. Tap Send OTP first."); }
-      const d = await api("/api/register", { name, email, password: pass, otp });
+      const d = await api("/api/register", { name, mobile, otp, password: pass });
       localStorage.setItem("bbs_token", d.token);
       me = d.user;
       authMsg("Account created! Welcome, " + name, true);
@@ -352,12 +345,12 @@ async function renderAdmin(){
     if (!res.ok) throw new Error(d.error || "Admin could not be loaded.");
     const paid = d.orders.filter(o => o.status === 'paid').length;
     box.innerHTML = `<h3>Owner Admin</h3>
-      <p>Razorpay setup: <b>${d.setup.razorpay ? "ON" : "OFF"}</b> • Email OTP setup: <b>${d.setup.emailOtp ? "ON" : "OFF"}</b></p>
+      <p>Razorpay setup: <b>${d.setup.razorpay ? "ON" : "OFF"}</b> • OTP (MSG91) setup: <b>${d.setup.msg91 ? "ON" : "OFF"}</b></p>
       <p>Total students: <b>${d.students.length}</b> • Paid orders: <b>${paid}</b> • Total revenue: <b>₹${d.revenue}</b></p>
       <h4 style="margin:14px 0 6px">Recent Orders</h4>
-      <ul>${d.orders.slice(0, 20).map(o => `<li>${o.email} — ${(PACKS.find(p => p.id === o.packId) || {}).title || o.packId} — ₹${o.amount / 100} — <b>${o.status === 'paid' ? 'Paid' : 'Pending'}</b></li>`).join('') || "<li>No orders yet.</li>"}</ul>
+      <ul>${d.orders.slice(0, 20).map(o => `<li>${o.mobile} — ${(PACKS.find(p => p.id === o.packId) || {}).title || o.packId} — ₹${o.amount / 100} — <b>${o.status === 'paid' ? 'Paid' : 'Pending'}</b></li>`).join('') || "<li>No orders yet.</li>"}</ul>
       <h4 style="margin:14px 0 6px">Students</h4>
-      <ul>${d.students.map(s => `<li>${s.name} (${s.email}) — packs: ${s.packs.length ? s.packs.join(', ') : 'none'}</li>`).join('') || "<li>No students yet.</li>"}</ul>`;
+      <ul>${d.students.map(s => `<li>${s.name} (${s.mobile}) — packs: ${s.packs.length ? s.packs.join(', ') : 'none'}</li>`).join('') || "<li>No students yet.</li>"}</ul>`;
   } catch (e) {
     box.innerHTML = "<h3>Owner Admin</h3><p>" + e.message + "</p>";
   }
@@ -390,7 +383,7 @@ async function buyPack(packId){
     name: "Bihar Board Study",
     description: order.pack_title,
     order_id: order.order_id,
-    prefill: { name: me.name, email: me.email },
+    prefill: { name: me.name, contact: me.mobile },
     theme: { color: "#1256c9" },
     modal: { ondismiss: () => toast("Payment was cancelled. The pack was not unlocked.") },
     handler: async function(resp){
@@ -431,4 +424,3 @@ document.querySelectorAll('[data-count]').forEach(el => counterIO.observe(el));
 </script>
 </body>
 </html>
-

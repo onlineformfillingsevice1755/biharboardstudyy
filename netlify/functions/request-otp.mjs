@@ -33,12 +33,15 @@ export default async (req) => {
   });
 
   try {
-    const url = new URL("https://control.msg91.com/api/v5/otp");
-    url.searchParams.set("template_id", templateId);
-    url.searchParams.set("mobile", `91${mobile}`);
-    url.searchParams.set("authkey", authKey);
-    url.searchParams.set("otp", otp);
-    const res = await fetch(url, { method: "POST" });
+    const res = await fetch("https://control.msg91.com/api/v5/flow/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", authkey: authKey },
+      body: JSON.stringify({
+        template_id: templateId,
+        short_url: "0",
+        recipients: [{ mobiles: `91${mobile}`, VAR1: otp, OTP: otp }],
+      }),
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.type === "error") {
       return json({ error: "OTP could not be sent. Please try again." }, 502);
